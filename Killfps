@@ -10,7 +10,7 @@ local u8 = encoding.UTF8
 -- ==========================================================
 -- CONFIGURACIÓN DE SEGURIDAD (ANTI-RENAME DUAL)
 -- ==========================================================
-local script_name_fixed = "Kill Kaizer X !RealFps.lua" -- Nombre base sin extensión
+local script_name_fixed = "Kill Kaizer X !RealFps" -- Nombre base sin extensión
 -- ==========================================================
 
 -- CONFIGURACIÓN DE ARCHIVO INI
