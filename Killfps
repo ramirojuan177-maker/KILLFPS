@@ -1,0 +1,176 @@
+local imgui = require 'mimgui'
+local encoding = require("encoding")
+local inicfg = require 'inicfg'
+local http = require("socket.http")
+local ltn12 = require("ltn12")
+
+encoding.default = 'CP1251'
+local u8 = encoding.UTF8
+
+-- ==========================================================
+-- CONFIGURACIÓN DE SEGURIDAD (ANTI-RENAME DUAL)
+-- ==========================================================
+local script_name_fixed = "KillReward KaizerXRealFps" -- Nombre base sin extensión
+-- ==========================================================
+
+-- CONFIGURACIÓN DE ARCHIVO INI
+local directIni = 'Config_KaizerXRealFps_kkkk opa.ini'
+local ini = inicfg.load(inicfg.load({
+    settings = {
+        posX = 0.5,
+        posY = 0.5,
+        size = 200,
+        duration = 2.5,
+        enabled = true
+    },
+}, directIni))
+inicfg.save(ini, directIni)
+
+-- CONFIGURACIÓN DE IMAGEN
+local Image = {
+    file = '!RealFps.png',
+    url = 'https://i.imgur.com/o0eXcMQ.png', 
+    img = nil
+}
+
+local renderWindow = imgui.new.bool(false)
+local menuWindow = imgui.new.bool(false)
+local ti = 0
+
+local cfg_enabled = imgui.new.bool(ini.settings.enabled)
+local cfg_duration = imgui.new.float(ini.settings.duration)
+local cfg_size = imgui.new.int(ini.settings.size)
+local cfg_posX = imgui.new.float(ini.settings.posX)
+local cfg_posY = imgui.new.float(ini.settings.posY)
+
+-- TEMA SOFTBLACK
+local function SoftBlackTheme()
+    local style = imgui.GetStyle()
+    style.WindowPadding = imgui.ImVec2(15, 15)  
+    style.WindowRounding = 10.0  
+    style.ChildRounding = 6.0  
+    style.FramePadding = imgui.ImVec2(8, 7)  
+    style.FrameRounding = 8.0  
+    style.ItemSpacing = imgui.ImVec2(8, 8)  
+    style.ItemInnerSpacing = imgui.ImVec2(10, 6)  
+    style.IndentSpacing = 25.0  
+    style.ScrollbarSize = 13.0  
+    style.ScrollbarRounding = 12.0  
+    style.GrabMinSize = 10.0  
+    style.GrabRounding = 6.0  
+    style.PopupRounding = 8  
+    style.WindowTitleAlign = imgui.ImVec2(0.5, 0.5)  
+    style.ButtonTextAlign = imgui.ImVec2(0.5, 0.5)  
+
+    style.Colors[imgui.Col.Text]                   = imgui.ImVec4(0.90, 0.90, 0.80, 1.00)  
+    style.Colors[imgui.Col.TextDisabled]           = imgui.ImVec4(0.60, 0.50, 0.50, 1.00)  
+    style.Colors[imgui.Col.WindowBg]               = imgui.ImVec4(0.10, 0.10, 0.10, 1.00)  
+    style.Colors[imgui.Col.ChildBg]                = imgui.ImVec4(0.12, 0.12, 0.12, 1.00)  
+    style.Colors[imgui.Col.PopupBg]                = imgui.ImVec4(0.12, 0.12, 0.12, 1.00)  
+    style.Colors[imgui.Col.Border]                 = imgui.ImVec4(0.30, 0.30, 0.30, 1.00)  
+    style.Colors[imgui.Col.FrameBg]                = imgui.ImVec4(0.20, 0.20, 0.20, 1.00)  
+    style.Colors[imgui.Col.FrameBgHovered]         = imgui.ImVec4(0.30, 0.30, 0.30, 1.00)  
+    style.Colors[imgui.Col.FrameBgActive]          = imgui.ImVec4(0.25, 0.25, 0.25, 1.00)  
+    style.Colors[imgui.Col.TitleBg]                = imgui.ImVec4(0.15, 0.15, 0.15, 1.00)  
+    style.Colors[imgui.Col.TitleBgActive]          = imgui.ImVec4(0.20, 0.20, 0.20, 1.00)  
+    style.Colors[imgui.Col.Button]                 = imgui.ImVec4(0.30, 0.30, 0.30, 1.00)  
+    style.Colors[imgui.Col.ButtonHovered]          = imgui.ImVec4(0.40, 0.40, 0.40, 1.00)  
+    style.Colors[imgui.Col.ButtonActive]           = imgui.ImVec4(0.50, 0.50, 0.50, 1.00)  
+    style.Colors[imgui.Col.Header]                 = imgui.ImVec4(0.20, 0.20, 0.20, 1.00)  
+    style.Colors[imgui.Col.HeaderHovered]          = imgui.ImVec4(0.30, 0.30, 0.30, 1.00)  
+    style.Colors[imgui.Col.HeaderActive]           = imgui.ImVec4(0.25, 0.25, 0.25, 1.00)
+end
+
+-- FUNCIÓN DE DESCARGA
+function downloadUrlToFile(url, path)
+    local _, status_code, _ = http.request{
+        url = url, method = "GET",
+        sink = ltn12.sink.file(io.open(path, "wb")),
+    }
+    return status_code == 200
+end
+
+imgui.OnInitialize(function()
+    SoftBlackTheme()
+    -- Forzamos descarga para evitar archivos locales modificados
+    downloadUrlToFile(Image.url, Image.file)
+    if doesFileExist(Image.file) then
+        Image.img = imgui.CreateTextureFromFile(Image.file)
+    end
+end)
+
+-- RENDER DE IMAGEN
+imgui.OnFrame(function() return renderWindow[0] end, function(self)
+    local resX, resY = getScreenResolution()
+    imgui.SetNextWindowPos(imgui.ImVec2(resX * cfg_posX[0], resY * cfg_posY[0]), imgui.Cond.Always, imgui.ImVec2(0.5, 0.5))
+    imgui.SetNextWindowSize(imgui.ImVec2(cfg_size[0] + 50, cfg_size[0] + 50), imgui.Cond.Always)
+    if imgui.Begin('KillImageWindow', renderWindow, imgui.WindowFlags.NoTitleBar + imgui.WindowFlags.NoResize + imgui.WindowFlags.NoMove + imgui.WindowFlags.NoBackground) then
+        if Image.img then imgui.Image(Image.img, imgui.ImVec2(cfg_size[0], cfg_size[0])) end
+        imgui.End()
+    end
+    if os.clock() - ti > cfg_duration[0] then renderWindow[0] = false end
+end)
+
+-- RENDER DE MENÚ
+imgui.OnFrame(function() return menuWindow[0] end, function(self)
+    local resX, resY = getScreenResolution()
+    imgui.SetNextWindowPos(imgui.ImVec2(resX / 2, resY / 2), imgui.Cond.Appearing, imgui.ImVec2(0.5, 0.5))
+    imgui.SetNextWindowSize(imgui.ImVec2(500, 350), imgui.Cond.FirstUseEver)
+    
+    if imgui.Begin(u8'Kill Reward', menuWindow) then
+        if imgui.Checkbox(u8"Activar Script OFF/ON", cfg_enabled) then
+            ini.settings.enabled = cfg_enabled[0]
+            inicfg.save(ini, directIni)
+        end
+        imgui.Separator()
+        imgui.Text(u8"Posicion de la Imagen:")
+        if imgui.SliderFloat("X", cfg_posX, 0.0, 1.0) then ini.settings.posX = cfg_posX[0] end
+        if imgui.SliderFloat("Y", cfg_posY, 0.0, 1.0) then ini.settings.posY = cfg_posY[0] end
+        imgui.Separator()
+        imgui.Text(u8"Visuales:")
+        if imgui.SliderInt(u8"Tamano", cfg_size, 50, 600) then ini.settings.size = cfg_size[0] end
+        if imgui.SliderFloat(u8"Duracion", cfg_duration, 0.5, 10.0) then ini.settings.duration = cfg_duration[0] end
+        
+        if imgui.Button(u8"Guardar Cambios") then 
+            ini.settings.posX = cfg_posX[0]
+            ini.settings.posY = cfg_posY[0]
+            ini.settings.size = cfg_size[0]
+            ini.settings.duration = cfg_duration[0]
+            inicfg.save(ini, directIni) 
+            sampAddChatMessage("{00ff00}[KillReward] Configuracion guardada.", -1)
+        end
+        imgui.SameLine()
+        if imgui.Button(u8"Visualizar") then ti = os.clock(); renderWindow[0] = true end
+        imgui.End()
+    end
+end)
+
+function main()
+    -- VERIFICACIÓN ANTI-RENAME
+    local current_file = thisScript().filename
+    if current_file ~= (script_name_fixed .. ".lua") and current_file ~= (script_name_fixed .. ".luac") then
+        sampAddChatMessage("{ff0000}[Error]: {ffffff}Este script debe llamarse '" .. script_name_fixed .. ".lua' o '.luac'", -1)
+        thisScript():unload()
+        return
+    end
+
+    while not isSampAvailable() do wait(0) end
+    
+    -- Mensaje de carga exitosa
+sampAddChatMessage("{00FFFF}[{12E9FF}K{24D3FF}i{36BDFF}l{48A7FF}l{5B91FF}R{6D7BFF}e{7F65FF}w{914FFF}a{A339FF}r{B523FF}d{C70DFF}] {BF00FF}Script cargado Luac 5.1", -1)
+
+    sampRegisterChatCommand('kr', function() menuWindow[0] = not menuWindow[0] end)
+    
+    wait(-1)
+end
+
+local sa = require 'lib.samp.events'
+function sa.onSendGiveDamage(pi, dmg, amt, wid, bp)
+    if cfg_enabled[0] and pi and pi ~= 65535 then
+        local hp = sampGetPlayerHealth(pi)
+        if (hp - dmg) <= 0 then
+            ti = os.clock()
+            renderWindow[0] = true
+        end
+    end
+end
